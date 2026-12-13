@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>49ers playoff odds</title>
+<meta name="claude:search" content="A weekly NFL playoff odds dashboard centred on the San Francisco 49ers. It shows playoff, first-round bye and Super Bowl chances from a Monte Carlo season simulation, how they moved week by week, what each upcoming game is worth, and full conference tables. Red and gold sports-analytics page, similar to a FiveThirtyEight-style forecast.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f2,#140c0c);--ink:light-dark(#1b1212,#f3ece4);--mute:light-dark(#6b5f57,#b6a99c);--card:light-dark(#ffffff,#1f1414);--line:light-dark(#e6ddd0,#3a2a28);--red:#aa0000;--gold:#b3995d;--gold2:light-dark(#8a7240,#d6bf8a);--track:light-dark(#efe7da,#2c1e1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:34px;margin-bottom:6px}
+h3{font-size:22px}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+header{background:var(--red);color:#fff;padding:34px 0 30px;border-bottom:6px solid var(--gold)}
+header .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:14px;opacity:.9}
+header h1{font-size:clamp(40px,7vw,64px);margin:14px 0 6px}
+header p.lead{font-size:18px;max-width:680px;margin:0 0 22px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:rgba(0,0,0,.22);border-radius:12px;padding:14px 16px}
+.tile .num{font-size:clamp(40px,6vw,60px);color:#fff}
+.tile .lab{font-size:14px;color:#f6e7c8}
+.tile .chg{font-size:13px;color:#f6e7c8;opacity:.85}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:15px}
+.meta b{color:var(--gold)}
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+.sub{color:var(--mute);margin:0 0 20px;max-width:760px}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+#trend{width:100%;height:300px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:8px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;gap:10px;align-items:center;margin:7px 0;font-size:15px}
+.bar{height:18px;background:var(--track);border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--red)}
+.bar span.g{background:var(--gold)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.game .when{color:var(--mute);font-size:14px}
+.game h3{font-size:28px;margin:2px 0 10px}
+.game .pw{font-size:15px;margin-bottom:12px}
+.game .pw b{font-size:20px}
+.swing{font-size:14px;color:var(--mute);margin:10px 0 4px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:10px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;color:var(--mute);height:100%}
+.cols div span{display:block;width:100%;background:var(--gold);border-radius:3px 3px 0 0;min-height:1px}
+.cols div.hi span{background:var(--red)}
+.cols div em{font-style:normal;margin-top:4px}
+.cols div small{font-size:12px;color:var(--ink);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.tabs button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-weight:600;color:var(--mute);font-size:14px}
+tr.me td{background:light-dark(#fbeaea,#3a1616);font-weight:600}
+td .pill{display:inline-block;min-width:52px;padding:2px 6px;border-radius:5px;text-align:center}
+.brier .row{grid-template-columns:120px minmax(0,1fr) 64px}
+.model p{max-width:70ch}
+.model ul{padding-left:20px;max-width:70ch}
+footer{padding:28px 0 40px;color:var(--mute);font-size:14px}
+.err{background:#fff3cd;color:#5c4400;padding:12px 16px;border-radius:8px;margin:16px 0}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}}
+@media(prefers-reduced-motion:no-preference){.bar span,.cols span{transition:width .4s,height .4s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span>Weekly NFL forecast · fan project</span><span id="updated">Loading the latest simulation…</span></div>
+    <h1 id="headline">49ers playoff odds</h1>
+    <p class="lead" id="lead">20,000 simulated finishes to the season, rerun every week from the latest scores.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="meta" id="meta"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="err"></div>
+
+  <section>
+    <h2>How the odds moved</h2>
+    <p class="sub">The 49ers' chances after each completed week of the season, from a simulation run with only the results known at that point.</p>
+    <div class="card">
+      <svg id="trend" role="img" aria-label="49ers odds by week"></svg>
+      <div class="legend"><span><i style="background:var(--red)"></i>Make playoffs</span><span><i style="background:var(--gold)"></i>First-round bye</span><span><i style="background:var(--ink)"></i>Win Super Bowl</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the next games are worth</h2>
+    <p class="sub">Each card shows the chance of winning the game, then the 49ers' odds of the bye and the title if they win it or lose it.</p>
+    <div class="games" id="games"></div>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div>
+        <h2>Where they finish</h2>
+        <p class="sub">Final NFC seed across all simulations. Seeds 1 to 4 are the division winners, and only seed 1 gets the bye.</p>
+        <div class="card" id="seeds"></div>
+      </div>
+      <div>
+        <h2>Final record</h2>
+        <p class="sub">Regular-season wins across all simulations.</p>
+        <div class="card"><div class="cols" id="wins"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The playoff picture</h2>
+    <p class="sub">Every team in the conference, sorted by playoff chances.</p>
+    <div class="tabs" role="group" aria-label="Conference">
+      <button id="t-NFC" aria-pressed="true">NFC</button>
+      <button id="t-AFC" aria-pressed="false">AFC</button>
+    </div>
+    <div class="scroll card" style="padding:6px 8px"><table id="tbl"></table></div>
+  </section>
+
+  <section class="model">
+    <h2>How the model works</h2>
+    <div class="grid2">
+      <div>
+        <p>Every team carries an Elo rating built from every game since 1999, with a bonus for margin of victory and a pull back toward average between seasons. For games in the coming week the simulation uses the betting market's point spread instead, because the market is the sharpest public forecast. Later games use Elo, and ratings move inside each simulated season, so a hot streak carries forward.</p>
+        <ul>
+          <li>Standings use the NFL tiebreakers in order: head-to-head, division record, conference record, strength of victory, then a coin flip.</li>
+          <li>Seven teams per conference make it. Seed 1 gets the bye, and the bracket reseeds after each round.</li>
+          <li>Data comes from the public nflverse schedule file. A scheduled job reruns everything every Tuesday and commits the new numbers.</li>
+        </ul>
+      </div>
+      <div class="card brier">
+        <h3 style="margin-bottom:4px">Tested on 21 seasons</h3>
+        <p class="sub" id="brierSub" style="margin-bottom:10px">Brier score on every game, lower is better.</p>
+        <div id="brier"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  Fan project for learning and fun. Not affiliated with the NFL or the San Francisco 49ers. Code: <a href="https://github.com/alexandertavidian/niners-playoff-odds">github.com/alexandertavidian/niners-playoff-odds</a>
+</footer>
+
+<script>
+{
+const TEAM = "SF";
+const pct = (x, d = 0) => {
+  if (x == null || isNaN(x)) return "–";
+  const v = x * 100;
+  if (v > 0 && v < 0.5 && d === 0) return "<1%";
+  if (v > 0 && v < 0.1 && d > 0) return "<0.1%";
+  if (v < 100 && v > 99.5 && d === 0) return ">99%";
+  return v.toFixed(d) + "%";
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDay = s => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}); };
+
+let latest, history = [], conf = "NFC";
+
+function parseCSV(t) {
+  const [head, ...lines] = t.trim().split(/\r?\n/);
+  const keys = head.split(",");
+  return lines.map(l => { const v = l.split(","); const o = {}; keys.forEach((k, i) => o[k] = (k === "team") ? v[i] : Number(v[i])); return o; });
+}
+
+function header() {
+  const t = latest.teams.find(x => x.team === TEAM);
+  const mine = history.filter(r => r.team === TEAM && r.season === latest.season).sort((a, b) => a.week - b.week);
+  const prev = mine.length > 1 ? mine[mine.length - 2] : null;
+  const chg = k => { if (!prev) return ""; const d = (t[k] - prev[k]) * 100; if (Math.abs(d) < 0.5) return "Same as last week"; return (d > 0 ? "Up " : "Down ") + Math.abs(d).toFixed(0) + " pts from last week"; };
+  document.getElementById("headline").textContent = t.champion >= 0.2 ? "The 49ers are a real Super Bowl threat" : t.playoffs >= 0.9 ? "The 49ers are headed to the playoffs" : t.playoffs >= 0.5 ? "The 49ers are in the playoff race" : "The 49ers need help to make the playoffs";
+  document.getElementById("lead").textContent = `${(latest.n_sims).toLocaleString()} simulated finishes to the ${latest.season} season, rerun every week from the latest scores.`;
+  const tiles = [["playoffs", "Make the playoffs"], ["bye", "Earn the No. 1 seed and bye"], ["conference", "Win the NFC"], ["champion", "Win the Super Bowl"]];
+  document.getElementById("tiles").innerHTML = tiles.map(([k, l]) => `<div class="tile"><div class="num">${pct(t[k])}</div><div class="lab">${l}</div><div class="chg">${chg(k)}</div></div>`).join("");
+  document.getElementById("meta").innerHTML = `<span>Record <b>${t.wins}-${t.losses}</b></span><span>Elo rating <b>${Math.round(t.elo)}</b></span><span>Projected wins <b>${t.mean_wins.toFixed(1)}</b></span><span>Win the NFC West <b>${pct(t.division)}</b></span>`;
+  document.getElementById("updated").textContent = `Updated ${latest.updated_utc} · ${latest.games_final} of ${latest.games_total} games played`;
+}
+
+const svg = document.getElementById("trend");
+function drawTrend() {
+  const rows = history.filter(r => r.team === TEAM && r.season === latest.season).sort((a, b) => a.week - b.week);
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 300, L = 44, R = 16, T = 14, B = 34;
+  if (!rows.length) { svg.innerHTML = ""; return; }
+  const maxW = Math.max(1, rows[rows.length - 1].week);
+  const x = w => L + (W - L - R) * w / maxW, y = p => T + (H - T - B) * (1 - p);
+  let g = "";
+  for (const p of [0, .25, .5, .75, 1]) g += `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(p) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${p * 100}%</text>`;
+  const step = maxW > 12 && W < 520 ? 3 : maxW > 9 ? 2 : 1;
+  for (let w = 0; w <= maxW; w += step) g += `<text x="${x(w)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="var(--mute)">${w === 0 ? "Start" : "Wk " + w}</text>`;
+  const line = (k, c, wdt) => `<polyline fill="none" stroke="${c}" stroke-width="${wdt}" stroke-linejoin="round" points="${rows.map(r => x(r.week) + "," + y(r[k])).join(" ")}"/>` + rows.map(r => `<circle cx="${x(r.week)}" cy="${y(r[k])}" r="3" fill="${c}"><title>Week ${r.week}: ${pct(r[k], 1)}</title></circle>`).join("");
+  g += line("playoffs", "var(--red)", 3) + line("bye", "var(--gold)", 3) + line("champion", "var(--ink)", 2);
+  const last = rows[rows.length - 1];
+  const tag = (k, c) => `<text x="${Math.min(x(last.week), W - R) - 6}" y="${y(last[k]) - 8}" text-anchor="end" font-size="13" font-weight="600" fill="${c}">${pct(last[k])}</text>`;
+  g += tag("playoffs", "var(--red)") + tag("bye", "var(--gold2)") + tag("champion", "var(--ink)");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+}
+const ro = new ResizeObserver(drawTrend);
+
+function games() {
+  const el = document.getElementById("games");
+  const list = latest.next_games || [];
+  if (!list.length) { el.innerHTML = `<p class="sub">No regular-season games left.</p>`; return; }
+  const name = k => (latest.teams.find(t => t.team === k) || {name: k}).name;
+  const pair = (l, a, b) => `<div class="swing">${l}</div>
+    <div class="row"><span>If win</span><div class="bar"><span style="width:${a * 100}%"></span></div><span class="v">${pct(a)}</span></div>
+    <div class="row"><span>If loss</span><div class="bar"><span class="g" style="width:${b * 100}%"></span></div><span class="v">${pct(b)}</span></div>`;
+  el.innerHTML = list.map(g => `<div class="card game">
+      <div class="when">Week ${esc(g.week)} · ${esc(fmtDay(g.gameday))}</div>
+      <h3>${g.home ? "vs" : "at"} ${esc(name(g.opponent))}</h3>
+      <div class="pw">Chance the 49ers win: <b>${pct(g.p_win)}</b></div>
+      ${g.made_if_loss < 0.995 ? pair("Make the playoffs", g.made_if_win, g.made_if_loss) : ""}
+      ${pair("Earn the No. 1 seed", g.bye_if_win, g.bye_if_loss)}
+      ${pair("Win the Super Bowl", g.won_sb_if_win, g.won_sb_if_loss)}
+    </div>`).join("");
+}
+
+function seeds() {
+  const s = latest.seeds[TEAM] || [];
+  const miss = Math.max(0, 1 - s.reduce((a, b) => a + b, 0));
+  const rows = s.map((p, i) => [`Seed ${i + 1}`, p, i < 4 ? "" : "g"]).concat([["Miss", miss, "g"]]);
+  document.getElementById("seeds").innerHTML = rows.map(([l, p, c]) => `<div class="row"><span>${l}</span><div class="bar"><span class="${c}" style="width:${p * 100}%"></span></div><span class="v">${pct(p, p > 0 && p < .01 ? 1 : 0)}</span></div>`).join("");
+}
+
+function wins() {
+  const d = latest.wins_dist || [];
+  let lo = d.findIndex(p => p >= 0.001), hi = d.length - 1 - [...d].reverse().findIndex(p => p >= 0.001);
+  if (lo < 0) { lo = 0; hi = d.length - 1; }
+  const top = Math.max(...d), mode = d.indexOf(top);
+  let h = "";
+  for (let w = lo; w <= hi; w++) h += `<div class="${w === mode ? "hi" : ""}"><small>${pct(d[w])}</small><span style="height:${(d[w] / top) * 120}px"></span><em>${w}</em></div>`;
+  document.getElementById("wins").innerHTML = h;
+}
+
+function table() {
+  const rows = latest.teams.filter(t => t.conf === conf).sort((a, b) => b.playoffs - a.playoffs || b.bye - a.bye || b.mean_wins - a.mean_wins);
+  const heat = p => `background:color-mix(in srgb, var(--red) ${Math.round(p * 70)}%, transparent);${p > .55 ? "color:#fff" : ""}`;
+  document.getElementById("tbl").innerHTML = `<thead><tr><th>Team</th><th>Division</th><th>Record</th><th>Elo</th><th>Playoffs</th><th>No. 1 seed</th><th>Win ${conf}</th><th>Win SB</th></tr></thead><tbody>` +
+    rows.map(t => `<tr class="${t.team === TEAM ? "me" : ""}"><td>${esc(t.name)}</td><td>${esc(t.div.replace(conf + " ", ""))}</td><td>${t.wins}-${t.losses}</td><td>${Math.round(t.elo)}</td>` +
+      ["playoffs", "bye", "conference", "champion"].map(k => `<td><span class="pill" style="${heat(t[k])}">${pct(t[k])}</span></td>`).join("") + `</tr>`).join("") + `</tbody>`;
+  for (const c of ["NFC", "AFC"]) document.getElementById("t-" + c).setAttribute("aria-pressed", c === conf);
+}
+for (const c of ["NFC", "AFC"]) document.getElementById("t-" + c).addEventListener("click", () => { conf = c; table(); });
+
+function brier() {
+  const c = latest.calibration;
+  const rows = [["Coin flip", c.brier_coinflip], ["This Elo model", c.brier_elo], ["Betting market", c.brier_market]];
+  const lo = 0.19, hi = 0.255;
+  document.getElementById("brier").innerHTML = rows.map(([l, v], i) => `<div class="row"><span>${l}</span><div class="bar"><span class="${i === 1 ? "" : "g"}" style="width:${(v - lo) / (hi - lo) * 100}%"></span></div><span class="v">${v.toFixed(3)}</span></div>`).join("") +
+    `<p class="sub" style="margin:12px 0 0">Elo picks the winner ${pct(c.accuracy_elo)} of the time and the market ${pct(c.accuracy_market)}, across ${c.n_games.toLocaleString()} games from ${esc(c.seasons)}. The simulation leans on the market for the coming week for that reason.</p>`;
+}
+
+async function load() {
+  try {
+    const [a, b] = await Promise.all([fetch("data/latest.json"), fetch("data/history.csv")]);
+    if (!a.ok) throw new Error("latest.json " + a.status);
+    latest = await a.json();
+    if (b.ok) history = parseCSV(await b.text());
+    header(); games(); seeds(); wins(); table(); brier();
+    ro.observe(svg); drawTrend();
+  } catch (e) {
+    document.getElementById("err").innerHTML = `<div class="err">The forecast data couldn't load. Try reloading the page.</div>`;
+    document.getElementById("updated").textContent = "Data not loaded";
+  }
+}
+load();
+}
+</script>
+</body>
+</html>
